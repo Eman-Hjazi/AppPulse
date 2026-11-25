@@ -1,48 +1,49 @@
-import pandas as pd
-import streamlit as st
+
+from typing import Any, Dict, List
+
+from google_play_scraper import search
 
 
-def scrape_google_play_reviews(
-    app_id="com.whatsapp",
-    lang="en",
-    country="us",
-    count=50,
-    output_csv="google_play_reviews.csv",
-):
-    """Fetch live Google Play Store reviews using `google-play-scraper`."""
-    from google_play_scraper import Sort, reviews
+def search_apps(
+    query: str,
+    lang: str = "en",
+    country: str = "us",
+    limit: int = 10,
+) -> List[Dict[str, Any]]:
+    """
+    Search Google Play and return valid application results.
+    """
 
-    print(f"\nConnecting to Google Play Store for '{app_id}'...")
-    result, _ = reviews(
-        app_id,
+    # 1. Validate the search query
+    query = query.strip()
+
+    if not query:
+        raise ValueError("Search query cannot be empty.")
+
+    # 2. Validate the number of results
+    if not 1 <= limit <= 30:
+        raise ValueError("Limit must be between 1 and 30.")
+
+    # 3. Fetch applications from Google Play
+    raw_results = search(
+        query,
         lang=lang,
         country=country,
-        sort=Sort.NEWEST,
-        count=count,
+        n_hits=limit,
     )
 
-    raw_df = pd.DataFrame(result)
-    clean_df = raw_df[["reviewId", "userName", "score", "content", "thumbsUpCount", "at"]].copy()
-    clean_df["content"] = clean_df["content"].fillna("")
-    clean_df["comment_length"] = clean_df["content"].str.len()
-    clean_df["sentiment"] = clean_df["score"].apply(
-        lambda s: "Positive" if s >= 4 else ("Neutral" if s == 3 else "Negative")
-    )
-    clean_df["is_negative"] = (clean_df["score"] <= 2).astype(int)
+    # 4. Keep only applications with valid app IDs
+    valid_results = []
+    seen_ids = set()
 
-    clean_df.to_csv(output_csv, index=False, encoding="utf-8-sig")
-    print(f"[2] Fetched {len(clean_df)} Google Play reviews -> {output_csv}")
-    print(clean_df[["userName", "score", "sentiment", "comment_length", "is_negative"]].head(5).to_string(index=False))
-    return clean_df
+    for app in raw_results:
+        app_id = app.get("appId")
 
+        if not app_id or app_id in seen_ids:
+            continue
 
-if __name__ == "__main__":
-    try:
-        scrape_books_catalog(pages=2)
-    except Exception as exc:
-        print(f"[Warning] Books catalog fetch skipped: {exc}")
+        seen_ids.add(app_id)
+        valid_results.append(app)
 
-    try:
-        scrape_google_play_reviews(app_id="com.whatsapp", lang="en", country="us", count=50)
-    except Exception as exc:
-        print(f"[Warning] Google Play fetch skipped: {exc}")
+    # 5. Return the valid results
+    return valid_results
