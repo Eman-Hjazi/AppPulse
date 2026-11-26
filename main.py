@@ -31,166 +31,530 @@ if "search_results" not in st.session_state:
     st.session_state["search_results"] = []
 
 
+# Store the selected primary application
+if "primary_app" not in st.session_state:
+    st.session_state["primary_app"] = None
+
+# Store competitor search results
+if "competitor_search_results" not in st.session_state:
+    st.session_state["competitor_search_results"] = []
+
+# Store selected competitor applications
+if "competitor_apps" not in st.session_state:
+    st.session_state["competitor_apps"] = []
+
+# Store the primary application's review count
+if "primary_review_count" not in st.session_state:
+    st.session_state["primary_review_count"] = 100
+
+
 # --------------------------------------------------
-# 3. Search Input
+# 3. Two-Column Application Selection
 # --------------------------------------------------
 
-query = st.text_input(
-    "Application Name",
-    placeholder="Example: WhatsApp, Telegram, Talabat..."
-)
+primary_col, competitor_col = st.columns(2, gap="large")
 
 
-# --------------------------------------------------
-# 4. Search Button
-# --------------------------------------------------
+# ==================================================
+# LEFT COLUMN: PRIMARY APPLICATION
+# ==================================================
 
-if st.button("🔍 Search Google Play", type="primary"):
+with primary_col:
 
-    if not query.strip():
+    st.subheader("01. Primary Application")
 
-        st.warning("Please enter an application name.")
+    query = st.text_input(
+        "Search for your application",
+        placeholder="Example: WhatsApp, Telegram, Talabat...",
+        key="primary_query",
+    )
+
+    if st.button(
+        "🔍 Search Primary App",
+        type="primary",
+        key="search_primary_button",
+        use_container_width=True,
+    ):
+
+        if not query.strip():
+
+            st.warning("Please enter an application name.")
+
+        else:
+
+            try:
+                with st.spinner("Searching Google Play..."):
+
+                    results = search_apps(
+                        query=query,
+                        lang="en",
+                        country="us",
+                        limit=10,
+                    )
+
+                st.session_state["search_results"] = results
+
+                st.session_state.pop(
+                    "selected_app_index",
+                    None,
+                )
+
+                if results:
+                    st.success(
+                        f"Found {len(results)} applications."
+                    )
+                else:
+                    st.info("No applications found.")
+
+            except Exception as error:
+
+                st.error("Unable to complete the search.")
+
+                with st.expander("Technical details"):
+                    st.code(f"{type(error).__name__}: {error}")
+
+
+    # Display primary search results
+
+    results = st.session_state["search_results"]
+
+    if results:
+
+        def format_app_option(index):
+
+            app = results[index]
+
+            title = app.get("title") or "Unknown Application"
+            developer = app.get("developer") or "Unknown Developer"
+
+            score = app.get("score")
+
+            rating = (
+                f"{score:.2f}/5"
+                if isinstance(score, (int, float))
+                else "No rating"
+            )
+
+            return f"{title} | {developer} | ⭐ {rating}"
+
+
+        selected_index = st.selectbox(
+            "Choose your primary application",
+            options=list(range(len(results))),
+            format_func=format_app_option,
+            key="selected_app_index",
+        )
+
+        selected_app = results[selected_index]
+
+        selected_app_id = selected_app.get("appId")
+
+        primary_changed = (
+            st.session_state["primary_app"] is None
+            or st.session_state["primary_app"]["app_id"]
+            != selected_app_id
+        )
+
+        if primary_changed:
+
+            st.session_state["primary_review_count"] = 100
+
+            st.session_state["competitor_apps"] = []
+
+            st.session_state["competitor_search_results"] = []
+
+            st.session_state.pop(
+                "selected_competitor_index",
+                None,
+            )
+
+        # Store the selected application's information
+
+        st.session_state["primary_app"] = {
+            "app_id": selected_app_id,
+            "title": selected_app.get("title") or "Unknown Application",
+            "developer": selected_app.get("developer") or "Unknown Developer",
+            "icon": selected_app.get("icon"),
+            "score": selected_app.get("score"),
+            "genre": selected_app.get("genre"),
+            "installs": selected_app.get("installs"),
+            "review_count": st.session_state["primary_review_count"],
+        }
+
+
+    # Display selected primary application
+
+    primary_app = st.session_state["primary_app"]
+
+    if primary_app:
+
+        with st.container(border=True):
+
+            image_col, info_col = st.columns([1, 3])
+
+            with image_col:
+
+                if primary_app.get("icon"):
+                    st.image(
+                        primary_app["icon"],
+                        width=90,
+                    )
+
+            with info_col:
+
+                st.markdown(f"**{primary_app['title']}**")
+
+                st.caption(primary_app["developer"])
+
+                st.caption(
+                    f"Category: {primary_app.get('genre') or 'Unknown'}"
+                )
+
+                st.caption(
+                    f"Rating: {primary_app.get('score') or 'N/A'} / 5"
+                )
+
+                st.caption(
+                    f"Installs: {primary_app.get('installs') or 'N/A'}"
+                )
+
+            st.caption("Application ID")
+
+            st.code(primary_app["app_id"])
+
+            primary_review_count = st.number_input(
+                "Number of reviews",
+                min_value=1,
+                step=10,
+                key="primary_review_count",
+            )
+
+            primary_app["review_count"] = primary_review_count
 
     else:
 
-        try:
+        st.info("Search and select your primary application.")
 
-            with st.spinner("Searching Google Play..."):
 
-                results = search_apps(
-                    query=query,
-                    lang="en",
-                    country="us",
-                    limit=10
+# ==================================================
+# RIGHT COLUMN: COMPETITOR SEARCH
+# ==================================================
+
+with competitor_col:
+
+    st.subheader("02. Competitor Search")
+
+    competitor_query = st.text_input(
+        "Search for competitor applications",
+        placeholder="Example: Wolt, Uber Eats, DoorDash...",
+        key="competitor_query",
+    )
+
+    if st.button(
+        "🔍 Search Competitors",
+        key="search_competitors_button",
+        use_container_width=True,
+    ):
+
+        if not competitor_query.strip():
+
+            st.warning("Please enter a competitor name.")
+
+        else:
+
+            try:
+                with st.spinner("Searching Google Play..."):
+
+                    competitor_results = search_apps(
+                        query=competitor_query,
+                        lang="en",
+                        country="us",
+                        limit=10,
+                    )
+
+                st.session_state["competitor_search_results"] = (
+                    competitor_results
                 )
 
-            st.session_state["search_results"] = results
-
-            # Reset previous selection after a new search
-            st.session_state.pop("selected_app_index", None)
-
-            if results:
-                st.success(
-                    f"Found {len(results)} valid applications."
+                st.session_state.pop(
+                    "selected_competitor_index",
+                    None,
                 )
+
+                if competitor_results:
+                    st.success(
+                        f"Found {len(competitor_results)} applications."
+                    )
+                else:
+                    st.info("No competitors found.")
+
+            except Exception as error:
+
+                st.error("Unable to search for competitors.")
+
+                with st.expander("Technical details"):
+                    st.code(f"{type(error).__name__}: {error}")
+
+
+    # Display competitor search results
+
+    competitor_results = st.session_state[
+        "competitor_search_results"
+    ]
+
+    if competitor_results:
+
+        def format_competitor_option(index):
+
+            app = competitor_results[index]
+
+            title = app.get("title") or "Unknown Application"
+            developer = app.get("developer") or "Unknown Developer"
+
+            score = app.get("score")
+
+            rating = (
+                f"{score:.2f}/5"
+                if isinstance(score, (int, float))
+                else "No rating"
+            )
+
+            return f"{title} | {developer} | ⭐ {rating}"
+
+
+        selected_competitor_index = st.selectbox(
+            "Choose a competitor",
+            options=list(range(len(competitor_results))),
+            format_func=format_competitor_option,
+            key="selected_competitor_index",
+        )
+
+        selected_competitor = competitor_results[
+            selected_competitor_index
+        ]
+
+        # Preview selected competitor
+
+        with st.container(border=True):
+
+            image_col, info_col = st.columns([1, 3])
+
+            with image_col:
+
+                if selected_competitor.get("icon"):
+                    st.image(
+                        selected_competitor["icon"],
+                        width=80,
+                    )
+
+            with info_col:
+
+                st.markdown(
+                    f"**{selected_competitor.get('title')}**"
+                )
+
+                st.caption(
+                    selected_competitor.get("developer", "Unknown Developer")
+                )
+
+                st.caption(
+                    f"Rating: {selected_competitor.get('score', 'N/A')}"
+                )
+
+            st.caption("Application ID")
+
+            st.code(selected_competitor.get("appId", "N/A"))
+
+
+        if st.button(
+            "➕ Add Competitor",
+            key="add_competitor_button",
+            use_container_width=True,
+        ):
+
+            competitor_app_id = selected_competitor.get("appId")
+
+            if st.session_state["primary_app"] is None:
+
+                st.warning("Please select a primary application first.")
+
+            elif not competitor_app_id:
+
+                st.warning("This application has no valid App ID.")
+
+            elif competitor_app_id == st.session_state[
+                "primary_app"
+            ]["app_id"]:
+
+                st.warning(
+                    "The primary application cannot be a competitor."
+                )
+
+            elif any(
+                app["app_id"] == competitor_app_id
+                for app in st.session_state["competitor_apps"]
+            ):
+
+                st.warning("This competitor is already selected.")
+
+            elif len(st.session_state["competitor_apps"]) >= 4:
+
+                st.warning("You can select a maximum of 4 competitors.")
+
             else:
-                st.info("No valid applications were found.")
 
-        except ValueError as error:
+                st.session_state["competitor_apps"].append(
+                    {
+                        "app_id": competitor_app_id,
+                        "title": selected_competitor.get("title"),
+                        "developer": selected_competitor.get("developer"),
+                        "icon": selected_competitor.get("icon"),
+                        "score": selected_competitor.get("score"),
+                        "genre": selected_competitor.get("genre"),
+                        "review_count": 100,
+                    }
+                )
 
-            st.warning(str(error))
+                st.success("Competitor added successfully.")
 
-        except Exception as error:
+    else:
 
-            st.error("Unable to complete the search.")
-
-            with st.expander("Technical details"):
-                st.code(f"{type(error).__name__}: {error}")
+        st.info("Search for an application to add it as a competitor.")
 
 
-# --------------------------------------------------
-# 5. Display Search Results
-# --------------------------------------------------
+# ==================================================
+# 4. SELECTED COMPETITORS
+# ==================================================
 
-results = st.session_state["search_results"]
+st.divider()
+
+st.subheader("03. Selected Competitors")
+
+competitors = st.session_state["competitor_apps"]
+
+if competitors:
+
+    competitor_columns = st.columns(2, gap="medium")
+
+    for index, competitor in enumerate(competitors):
+
+        with competitor_columns[index % 2]:
+
+            with st.container(border=True):
+
+                app_id = competitor["app_id"]
+
+                # Initialize this competitor's review count
+
+                review_widget_key = (
+                    f"competitor_review_count_{app_id}"
+                )
+
+                if review_widget_key not in st.session_state:
+
+                    st.session_state[review_widget_key] = (
+                        competitor["review_count"]
+                    )
+
+                header_col, remove_col = st.columns([4, 1])
+
+                with header_col:
+
+                    st.markdown(f"**{competitor['title']}**")
+
+                with remove_col:
+
+                    remove_clicked = st.button(
+                        "✕",
+                        key=f"remove_competitor_{app_id}",
+                        help="Remove this competitor",
+                    )
+
+                if remove_clicked:
+
+                    st.session_state["competitor_apps"] = [
+                        app
+                        for app in st.session_state["competitor_apps"]
+                        if app["app_id"] != app_id
+                    ]
+
+                    st.session_state.pop(
+                        review_widget_key,
+                        None,
+                    )
+
+                    st.rerun()
 
 
-if results:
+                image_col, info_col = st.columns([1, 3])
+
+                with image_col:
+
+                    if competitor.get("icon"):
+
+                        st.image(
+                            competitor["icon"],
+                            width=65,
+                        )
+
+                    else:
+
+                        st.write("📱")
+
+                with info_col:
+
+                    st.caption(competitor["developer"])
+
+                    st.caption(f"App ID: {app_id}")
+
+
+                competitor_review_count = st.number_input(
+                    "Number of reviews",
+                    min_value=1,
+                    step=10,
+                    key=review_widget_key,
+                )
+
+                competitor["review_count"] = competitor_review_count
+
 
     st.divider()
 
-    st.subheader("Search Results")
+    # Collection summary
 
-    def format_app_option(index):
-
-        app = results[index]
-
-        title = app.get("title") or "Unknown Application"
-
-        developer = app.get("developer") or "Unknown Developer"
-
-        score = app.get("score")
-
-        rating = (
-            f"{score:.2f}/5"
-            if isinstance(score, (int, float))
-            else "No rating"
+    total_reviews = (
+        st.session_state["primary_app"]["review_count"]
+        + sum(
+            app["review_count"]
+            for app in st.session_state["competitor_apps"]
         )
-
-        return f"{title} | {developer} | ⭐ {rating}"
-
-
-    selected_index = st.selectbox(
-        "Choose the correct application",
-
-        options=list(range(len(results))),
-
-        format_func=format_app_option,
-
-        key="selected_app_index"
+        if st.session_state["primary_app"]
+        else 0
     )
 
+    summary_col1, summary_col2 = st.columns(2)
 
-    # --------------------------------------------------
-    # 6. Display Selected Application
-    # --------------------------------------------------
-
-    selected_app = results[selected_index]
-
-    st.divider()
-
-    st.subheader("Selected Application")
-
-    col1, col2 = st.columns([1, 3])
-
-    with col1:
-
-        icon_url = selected_app.get("icon")
-
-        if icon_url:
-            st.image(icon_url, width=110)
-
-    with col2:
-
-        st.markdown(f"### {selected_app.get('title')}")
-
-        st.write(
-            f"Developer: {selected_app.get('developer', 'Unknown')}"
-        )
-
-        st.write(
-            f"Category: {selected_app.get('genre', 'Unknown')}"
-        )
-
-
-    metric1, metric2, metric3 = st.columns(3)
-
-    score = selected_app.get("score")
-
-    rating = (
-        f"{score:.2f}/5"
-        if isinstance(score, (int, float))
-        else "N/A"
+    summary_col1.metric(
+        "Selected Competitors",
+        f"{len(competitors)} / 4",
     )
 
-    metric1.metric("Google Play Rating", rating)
-
-    metric2.metric(
-        "Installs",
-        selected_app.get("installs", "N/A")
+    summary_col2.metric(
+        "Total Requested Reviews",
+        total_reviews,
     )
 
-    metric3.metric(
-        "Price",
-        selected_app.get("price", "N/A")
-    )
+else:
+
+    st.info("No competitors selected yet.")
 
 
-    st.write("Application ID")
+# --------------------------------------------------
+# 5. Selection Validation
+# --------------------------------------------------
 
-    st.code(selected_app["appId"])
+if len(st.session_state["competitor_apps"]) < 2:
 
-    st.success(
-        "Application selected successfully. "
-        "Its App ID will be used to collect reviews."
+    st.warning(
+        "Please select at least 2 competitors to continue."
     )
