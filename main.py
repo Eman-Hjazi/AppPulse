@@ -1,7 +1,12 @@
-
+import pandas as pd
 import streamlit as st
 
-from apppulse.google_play import search_apps
+from apppulse.google_play import search_apps, fetch_reviews
+
+from apppulse.data_processing import (
+    create_reviews_dataframe,
+    clean_reviews_dataframe,
+)
 
 
 # --------------------------------------------------
@@ -47,6 +52,17 @@ if "competitor_apps" not in st.session_state:
 if "primary_review_count" not in st.session_state:
     st.session_state["primary_review_count"] = 100
 
+# Store the collected and cleaned reviews
+if "collected_reviews_df" not in st.session_state:
+    st.session_state["collected_reviews_df"] = None
+
+# Store errors encountered during collection
+if "collection_errors" not in st.session_state:
+    st.session_state["collection_errors"] = []
+
+# Store the configuration used for the last collection
+if "collection_config" not in st.session_state:
+    st.session_state["collection_config"] = None
 
 # --------------------------------------------------
 # 3. Two-Column Application Selection
@@ -73,7 +89,7 @@ with primary_col:
         "🔍 Search Primary App",
         type="primary",
         key="search_primary_button",
-        use_container_width=True,
+        width="stretch",
     ):
 
         if not query.strip():
@@ -253,7 +269,7 @@ with competitor_col:
     if st.button(
         "🔍 Search Competitors",
         key="search_competitors_button",
-        use_container_width=True,
+        width="stretch",
     ):
 
         if not competitor_query.strip():
@@ -369,7 +385,7 @@ with competitor_col:
         if st.button(
             "➕ Add Competitor",
             key="add_competitor_button",
-            use_container_width=True,
+            width="stretch",
         ):
 
             competitor_app_id = selected_competitor.get("appId")
@@ -558,3 +574,239 @@ if len(st.session_state["competitor_apps"]) < 2:
     st.warning(
         "Please select at least 2 competitors to continue."
     )
+
+
+# ==================================================
+# 6. REVIEW COLLECTION
+# ==================================================
+
+st.divider()
+st.subheader("04. Review Collection")
+
+primary_app = st.session_state["primary_app"]
+
+selected_competitors = st.session_state["competitor_apps"]
+
+# Check whether collection requirements are satisfied
+
+can_collect = (
+    primary_app is not None
+    and 2 <= len(selected_competitors) <= 4
+)
+
+
+# Build a snapshot of the current collection settings
+
+current_collection_config = None
+
+if can_collect:
+
+    current_collection_config = tuple(
+        [
+            (
+                primary_app["app_id"],
+                primary_app["review_count"],
+            )
+        ]
+        + [
+            (
+                app["app_id"],
+                app["review_count"],
+            )
+            for app in selected_competitors
+        ]
+    )
+
+
+# Clear old results when application selections or counts change
+
+if (
+    st.session_state["collection_config"]
+    != current_collection_config
+):
+
+    st.session_state["collected_reviews_df"] = None
+    st.session_state["collection_errors"] = []
+
+    st.session_state["collection_config"] = (
+        current_collection_config
+    )
+
+
+if not can_collect:
+
+    st.info(
+        "Select one primary application and 2 to 4 competitors "
+        "before collecting reviews."
+    )
+
+
+# Collect Reviews Button
+
+if st.button(
+    "📥 Collect Reviews",
+    type="primary",
+    width="stretch",
+    disabled=not can_collect,
+    key="collect_reviews_button",
+):
+
+    # Prepare the list of selected applications
+
+    apps_to_collect = [
+        primary_app,
+        *selected_competitors,
+    ]
+
+    review_frames = []
+    collection_errors = []
+
+    progress_bar = st.progress(
+        0,
+        text="Preparing review collection...",
+    )
+
+    # Fetch reviews for each selected application
+
+    for index, app in enumerate(apps_to_collect, start=1):
+
+        app_name = app["title"]
+
+        try:
+
+            with st.spinner(
+                f"Collecting reviews for {app_name}..."
+            ):
+
+                reviews_data = fetch_reviews(
+                    app_id=app["app_id"],
+                    lang="en",
+                    country="us",
+                    count=app["review_count"],
+                )
+
+            if not reviews_data:
+
+                collection_errors.append(
+                    f"{app_name}: No reviews were returned."
+                )
+
+            else:
+
+                app_reviews_df = create_reviews_dataframe(
+                    reviews_data,
+                    app_name,
+                )
+
+                review_frames.append(app_reviews_df)
+
+        except Exception as error:
+
+            collection_errors.append(
+                f"{app_name}: {type(error).__name__}: {error}"
+            )
+
+        progress_bar.progress(
+            index / len(apps_to_collect),
+            text=f"Processed {app_name}",
+        )
+
+
+    # Combine successful review collections
+
+    if review_frames:
+
+        # Remove columns that contain only missing values
+        # within each application's DataFrame
+
+        review_frames_for_concat = [
+            frame.dropna(axis=1, how="all")
+            for frame in review_frames
+        ]
+
+        # Combine the cleaned DataFrames
+
+        combined_reviews_df = pd.concat(
+            review_frames_for_concat,
+            ignore_index=True,
+        )
+
+        cleaned_reviews_df = clean_reviews_dataframe(
+            combined_reviews_df
+        )
+
+        st.session_state["collected_reviews_df"] = (
+            cleaned_reviews_df
+        )
+
+        st.session_state["collection_errors"] = (
+            collection_errors
+        )
+
+    else:
+
+        st.session_state["collected_reviews_df"] = None
+
+        st.session_state["collection_errors"] = (
+            collection_errors
+        )
+
+    progress_bar.empty()
+
+
+# ==================================================
+# 7. DISPLAY COLLECTION RESULTS
+# ==================================================
+
+collected_reviews_df = st.session_state[
+    "collected_reviews_df"
+]
+
+if collected_reviews_df is not None:
+
+    st.success(
+        f"Successfully collected "
+        f"{len(collected_reviews_df)} reviews."
+    )
+
+    # Show actual review counts for each application
+
+    st.markdown("### Collected Reviews per Application")
+
+    actual_review_counts = (
+        collected_reviews_df["app_name"]
+        .value_counts()
+        .rename_axis("Application")
+        .reset_index(name="Collected Reviews")
+    )
+
+    st.dataframe(
+        actual_review_counts,
+        width="stretch",
+        hide_index=True,
+    )
+
+    # Preview the collected review data
+
+    st.markdown("### Reviews Preview")
+
+    st.dataframe(
+        collected_reviews_df[
+            [
+                "app_name",
+                "content",
+                "content_clean",
+                "score",
+                "thumbsUpCount",
+            ]
+        ],
+        width="stretch",
+        hide_index=True,
+    )
+
+
+# Display collection errors, if any
+
+for error in st.session_state["collection_errors"]:
+
+    st.warning(error)
