@@ -1,8 +1,7 @@
 
 from typing import Any, Dict, List
 
-from google_play_scraper import search
-
+from google_play_scraper import Sort, reviews, search
 
 def search_apps(
     query: str,
@@ -47,3 +46,37 @@ def search_apps(
 
     # 5. Return the valid results
     return valid_results
+
+
+
+def fetch_reviews(
+    app_id: str,
+    lang: str = "en",
+    country: str = "us",
+    count: int = 100,
+) -> List[Dict[str, Any]]:
+    """
+    Fetch the latest reviews for a Google Play application.
+    """
+
+    # 1. Validate the application ID
+    app_id = app_id.strip()
+
+    if not app_id:
+        raise ValueError("Application ID cannot be empty.")
+
+    # 2. Validate the requested number of reviews
+    if count < 1:
+        raise ValueError("Review count must be at least 1.")
+
+    # 3. Fetch the latest reviews from Google Play
+    review_data, _ = reviews(
+        app_id,
+        lang=lang,
+        country=country,
+        sort=Sort.NEWEST,
+        count=count,
+    )
+
+    # 4. Return the collected reviews
+    return review_data
