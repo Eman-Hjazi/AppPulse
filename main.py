@@ -15,6 +15,8 @@ from apppulse.feature_engineering import (
     add_review_hour,
     add_critical_label,
 )
+
+from apppulse.modeling import benchmark_models
 # --------------------------------------------------
 # 1. Page Configuration
 # --------------------------------------------------
@@ -70,6 +72,9 @@ if "collection_errors" not in st.session_state:
 if "collection_config" not in st.session_state:
     st.session_state["collection_config"] = None
 
+# Store model benchmarking results
+if "model_benchmark_results" not in st.session_state:
+    st.session_state["model_benchmark_results"] = None
 # --------------------------------------------------
 # 3. Two-Column Application Selection
 # --------------------------------------------------
@@ -634,10 +639,12 @@ if (
     st.session_state["collected_reviews_df"] = None
     st.session_state["collection_errors"] = []
 
+    # Clear previous model benchmarking results
+    st.session_state["model_benchmark_results"] = None
+
     st.session_state["collection_config"] = (
         current_collection_config
     )
-
 
 if not can_collect:
 
@@ -656,7 +663,12 @@ if st.button(
     disabled=not can_collect,
     key="collect_reviews_button",
 ):
+    # Clear previous collection and model results
+    st.session_state["collected_reviews_df"] = None
+    st.session_state["collection_errors"] = []
+    st.session_state["model_benchmark_results"] = None
 
+    # Continue with review collection
     # Prepare the list of selected applications
 
     apps_to_collect = [
@@ -843,3 +855,135 @@ if collected_reviews_df is not None:
 for error in st.session_state["collection_errors"]:
 
     st.warning(error)
+
+
+# ==================================================
+# 8. MODEL BENCHMARKING
+# ==================================================
+
+st.divider()
+st.subheader("05. Model Benchmarking")
+
+collected_reviews_df = st.session_state[
+    "collected_reviews_df"
+]
+
+if collected_reviews_df is None:
+
+    st.info(
+        "Collect application reviews before training the models."
+    )
+
+else:
+
+    if st.button(
+        "🤖 Train & Compare Models",
+        type="primary",
+        width="stretch",
+        key="train_models_button",
+    ):
+        # Clear previous benchmark results before retraining
+        st.session_state["model_benchmark_results"] = None
+        try:
+
+            with st.spinner(
+                "Training and evaluating classification models..."
+            ):
+
+                results = benchmark_models(
+                    collected_reviews_df
+                )
+
+            st.session_state["model_benchmark_results"] = results
+
+            st.success("Model benchmarking completed successfully.")
+
+        except ValueError as error:
+
+            st.warning(str(error))
+
+        except Exception as error:
+
+            st.error("Unable to complete model benchmarking.")
+
+            with st.expander("Technical details"):
+                st.code(f"{type(error).__name__}: {error}")
+
+
+    # Display benchmark results
+
+    benchmark_results = st.session_state[
+        "model_benchmark_results"
+    ]
+
+    if benchmark_results is not None:
+
+        st.markdown("### Model Comparison")
+
+        comparison_rows = []
+
+        for model_name, metrics in benchmark_results[
+            "model_results"
+        ].items():
+
+            comparison_rows.append({
+                "Model": model_name,
+                "Accuracy": metrics["accuracy"],
+                "Precision": metrics["precision"],
+                "Recall": metrics["recall"],
+            })
+
+        comparison_df = pd.DataFrame(comparison_rows)
+
+        st.dataframe(
+            comparison_df.style.format({
+                "Accuracy": "{:.2%}",
+                "Precision": "{:.2%}",
+                "Recall": "{:.2%}",
+            }),
+            width="stretch",
+            hide_index=True,
+        )
+
+        # Display the winning model
+
+        st.markdown("### Selected Model")
+
+        winner_col1, winner_col2 = st.columns(2)
+
+        winner_col1.metric(
+            "Best Model",
+            benchmark_results["best_model_name"],
+        )
+
+        winner_col2.metric(
+            "Best Recall",
+            f"{benchmark_results['best_recall']:.2%}",
+        )
+
+        # Display confusion matrices
+
+        st.markdown("### Confusion Matrices")
+
+        for model_name, metrics in benchmark_results[
+            "model_results"
+        ].items():
+
+            st.markdown(f"**{model_name}**")
+
+            matrix_df = pd.DataFrame(
+                metrics["confusion_matrix"],
+                index=[
+                    "Actual Non-Critical",
+                    "Actual Critical",
+                ],
+                columns=[
+                    "Predicted Non-Critical",
+                    "Predicted Critical",
+                ],
+            )
+
+            st.dataframe(
+                matrix_df,
+                width="stretch",
+            )
