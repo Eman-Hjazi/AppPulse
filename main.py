@@ -17,6 +17,8 @@ from apppulse.feature_engineering import (
 )
 
 from apppulse.modeling import benchmark_models
+
+from apppulse.analytics import create_competitor_summary
 # --------------------------------------------------
 # 1. Page Configuration
 # --------------------------------------------------
@@ -828,27 +830,30 @@ if collected_reviews_df is not None:
 
     # Preview the collected review data
 
-    st.markdown("### Reviews Preview")
+    # Preview the collected review data
 
-    st.dataframe(
-        collected_reviews_df[
-            [
-                "app_name",
-                "content",
-                "content_clean",
-                "comment_length",
-                "exclamation_count",
-                "thumbsUpCount",
-                "critical_keyword_count",
-                "review_hour",
-                "score",
-                "is_critical",
-            ]
-        ],
-        width="stretch",
-        hide_index=True,
-    )
-
+    with st.expander(
+            "عرض عينة من المراجعات المنظفة (Reviews Preview)",
+            expanded=False,
+    ):
+        st.dataframe(
+            collected_reviews_df[
+                [
+                    "app_name",
+                    "content",
+                    "content_clean",
+                    "comment_length",
+                    "exclamation_count",
+                    "thumbsUpCount",
+                    "critical_keyword_count",
+                    "review_hour",
+                    "score",
+                    "is_critical",
+                ]
+            ],
+            width="stretch",
+            hide_index=True,
+        )
 
 # Display collection errors, if any
 
@@ -987,3 +992,303 @@ else:
                 matrix_df,
                 width="stretch",
             )
+
+# ==================================================
+# 9. COMPETITOR DASHBOARD
+# ==================================================
+
+st.divider()
+st.subheader("06. Competitor Dashboard")
+
+if collected_reviews_df is None:
+
+    st.info(
+        "Collect application reviews before viewing the dashboard."
+    )
+
+else:
+
+    try:
+
+        # Create competitor performance summary
+        competitor_summary_df = create_competitor_summary(
+            collected_reviews_df
+        )
+
+        # ------------------------------------------
+        # Performance Metric Cards
+        # ------------------------------------------
+
+        st.markdown("### Application Performance")
+
+        # Display up to 3 application cards per row
+        for start_index in range(
+            0,
+            len(competitor_summary_df),
+            3,
+        ):
+
+            metric_columns = st.columns(3)
+
+            current_apps = competitor_summary_df.iloc[
+                start_index:start_index + 3
+            ]
+
+            for metric_column, (_, app_row) in zip(
+                metric_columns,
+                current_apps.iterrows(),
+            ):
+
+                with metric_column:
+
+                    with st.container(border=True):
+
+                        st.markdown(
+                            f"**{app_row['app_name']}**"
+                        )
+
+                        st.metric(
+                            "Average Rating",
+                            f"{app_row['average_rating']:.2f} / 5",
+                        )
+
+                        st.metric(
+                            "Critical Review Rate",
+                            f"{app_row['critical_review_rate']:.1f}%",
+                        )
+
+                        st.caption(
+                            f"Reviews analyzed: "
+                            f"{int(app_row['review_count'])}"
+                        )
+
+
+        # ------------------------------------------
+        # Average Rating Comparison
+        # ------------------------------------------
+
+        st.markdown("### Average Rating Comparison")
+
+        rating_chart_df = (
+            competitor_summary_df
+            .set_index("app_name")[["average_rating"]]
+            .rename(
+                columns={
+                    "average_rating": "Average Rating"
+                }
+            )
+        )
+
+        st.bar_chart(rating_chart_df)
+
+
+        # ------------------------------------------
+        # Critical Review Rate Comparison
+        # ------------------------------------------
+
+        st.markdown("### Critical Review Rate Comparison")
+
+        critical_chart_df = (
+            competitor_summary_df
+            .set_index("app_name")[["critical_review_rate"]]
+            .rename(
+                columns={
+                    "critical_review_rate": "Critical Review Rate (%)"
+                }
+            )
+        )
+
+        st.bar_chart(critical_chart_df)
+
+
+    except ValueError as error:
+
+        st.warning(str(error))
+
+
+
+# ==================================================
+# 10. LIVE TRIAGE
+# ==================================================
+
+st.divider()
+st.subheader("07. Live Triage")
+
+# Retrieve the collected reviews and benchmark results
+collected_reviews_df = st.session_state["collected_reviews_df"]
+
+benchmark_results = st.session_state["model_benchmark_results"]
+
+
+if collected_reviews_df is None:
+
+    st.info(
+        "Collect application reviews before testing a new comment."
+    )
+
+elif benchmark_results is None:
+
+    st.info(
+        "Train and compare the models before testing a new comment."
+    )
+
+else:
+
+    # Retrieve the selected model
+    best_model = benchmark_results["best_model"]
+
+    st.markdown(
+        f"Selected model: **{benchmark_results['best_model_name']}**"
+    )
+
+    st.write(
+        "Enter a new review below to estimate its critical risk."
+    )
+
+    # ------------------------------------------
+    # New Review Form
+    # ------------------------------------------
+
+    with st.form("live_triage_form"):
+
+        new_comment = st.text_area(
+            "Enter a new application review",
+            placeholder=(
+                "Example: The app crashes every time "
+                "I try to log in!"
+            ),
+            height=120,
+        )
+
+        submitted = st.form_submit_button(
+            "Analyze Comment",
+            type="primary",
+            width="stretch",
+        )
+
+
+    # ------------------------------------------
+    # Process the New Review
+    # ------------------------------------------
+
+    if submitted:
+
+        if not new_comment.strip():
+
+            st.warning("Please enter a review before analyzing it.")
+
+        else:
+
+            try:
+
+                # Create a DataFrame for the new review
+                new_review_df = pd.DataFrame({
+                    "content": [new_comment],
+                    "thumbsUpCount": [0],
+                    "at": [pd.Timestamp.now()],
+                })
+
+                # Apply the same text cleaning process
+                new_review_df = clean_reviews_dataframe(
+                    new_review_df
+                )
+
+
+                # Apply the same feature engineering steps
+                new_review_df = add_comment_length(
+                    new_review_df
+                )
+
+                new_review_df = add_exclamation_count(
+                    new_review_df
+                )
+
+                new_review_df = add_critical_keyword_count(
+                    new_review_df
+                )
+
+                new_review_df = add_review_hour(
+                    new_review_df
+                )
+
+                st.caption(
+                    f"Detected critical keywords: "
+                    f"{int(new_review_df['critical_keyword_count'].iloc[0])}"
+                )
+
+                # Select the exact features used during training
+                model_features = benchmark_results["feature_columns"]
+
+                prediction_input = new_review_df[
+                    model_features
+                ]
+
+                # Predict the review class
+                prediction = best_model.predict(
+                    prediction_input
+                )[0]
+
+                # Calculate class probabilities
+                probabilities = best_model.predict_proba(
+                    prediction_input
+                )[0]
+
+                # Get the probability of the critical class (1)
+                critical_class_index = list(
+                    best_model.classes_
+                ).index(1)
+
+                critical_probability = probabilities[
+                    critical_class_index
+                ]
+
+                # ----------------------------------
+                # Display Prediction Results
+                # ----------------------------------
+
+                st.markdown("### Analysis Result")
+
+                result_col1, result_col2 = st.columns(2)
+
+                with result_col1:
+
+                    st.metric(
+                        "Critical Risk Probability",
+                        f"{critical_probability:.1%}",
+                    )
+
+                with result_col2:
+
+                    prediction_label = (
+                        "Critical"
+                        if prediction == 1
+                        else "Non-Critical"
+                    )
+
+                    st.metric(
+                        "Predicted Class",
+                        prediction_label,
+                    )
+
+                if prediction == 1:
+
+                    st.error(
+                        "The model classified this review "
+                        "as a critical complaint."
+                    )
+
+                else:
+
+                    st.success(
+                        "The model classified this review "
+                        "as a non-critical complaint."
+                    )
+
+            except Exception as error:
+
+                st.error("Unable to analyze this review.")
+
+                with st.expander("Technical details"):
+                    st.code(
+                        f"{type(error).__name__}: {error}"
+                    )
