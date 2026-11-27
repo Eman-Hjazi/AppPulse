@@ -8,7 +8,13 @@ from apppulse.data_processing import (
     clean_reviews_dataframe,
 )
 
-
+from apppulse.feature_engineering import (
+    add_comment_length,
+    add_exclamation_count,
+    add_critical_keyword_count,
+    add_review_hour,
+    add_critical_label,
+)
 # --------------------------------------------------
 # 1. Page Configuration
 # --------------------------------------------------
@@ -735,8 +741,30 @@ if st.button(
             combined_reviews_df
         )
 
-        st.session_state["collected_reviews_df"] = (
+        # Add comment length feature
+        featured_reviews_df = add_comment_length(
             cleaned_reviews_df
+        )
+
+        featured_reviews_df = add_exclamation_count(
+            featured_reviews_df
+        )
+
+        featured_reviews_df = add_critical_keyword_count(
+            featured_reviews_df
+        )
+
+        featured_reviews_df = add_review_hour(
+            featured_reviews_df
+        )
+
+        featured_reviews_df = add_critical_label(
+            featured_reviews_df
+        )
+
+        # Store the final featured DataFrame
+        st.session_state["collected_reviews_df"] = (
+            featured_reviews_df
         )
 
         st.session_state["collection_errors"] = (
@@ -796,8 +824,13 @@ if collected_reviews_df is not None:
                 "app_name",
                 "content",
                 "content_clean",
-                "score",
+                "comment_length",
+                "exclamation_count",
                 "thumbsUpCount",
+                "critical_keyword_count",
+                "review_hour",
+                "score",
+                "is_critical",
             ]
         ],
         width="stretch",
