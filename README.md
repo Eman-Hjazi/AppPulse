@@ -2,7 +2,7 @@
 ### Mobile App Review Intelligence & Competitor Analysis
 
 <p align="center">
-  <img src="assets/app.jpeg" alt="AppPulse application interface" width="100%">
+  <img src="assets/App.jpeg" alt="AppPulse application interface" width="100%">
 </p>
 
 <p align="center">
