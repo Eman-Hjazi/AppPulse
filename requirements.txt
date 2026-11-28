@@ -3,3 +3,5 @@ pandas
 numpy
 scikit-learn
 google-play-scraper==1.2.7
+google-genai==2.33.0
+markdown-it-py

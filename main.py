@@ -1,8 +1,8 @@
 import pandas as pd
 import streamlit as st
-
+from apppulse.gemini_report import generate_executive_report
 from apppulse.google_play import search_apps, fetch_reviews
-
+from markdown_it import MarkdownIt
 from apppulse.data_processing import (
     create_reviews_dataframe,
     clean_reviews_dataframe,
@@ -77,6 +77,10 @@ if "collection_config" not in st.session_state:
 # Store model benchmarking results
 if "model_benchmark_results" not in st.session_state:
     st.session_state["model_benchmark_results"] = None
+
+# Store the generated executive report
+if "executive_report" not in st.session_state:
+    st.session_state["executive_report"] = None
 # --------------------------------------------------
 # 3. Two-Column Application Selection
 # --------------------------------------------------
@@ -644,6 +648,9 @@ if (
     # Clear previous model benchmarking results
     st.session_state["model_benchmark_results"] = None
 
+    # Clear the previous executive report
+    st.session_state["executive_report"] = None
+
     st.session_state["collection_config"] = (
         current_collection_config
     )
@@ -669,6 +676,7 @@ if st.button(
     st.session_state["collected_reviews_df"] = None
     st.session_state["collection_errors"] = []
     st.session_state["model_benchmark_results"] = None
+    st.session_state["executive_report"] = None
 
     # Continue with review collection
     # Prepare the list of selected applications
@@ -1292,3 +1300,155 @@ else:
                     st.code(
                         f"{type(error).__name__}: {error}"
                     )
+
+
+
+# ==================================================
+# 11. CLOUD AI EXECUTIVE REPORT & EXPORT
+# ==================================================
+
+st.divider()
+st.subheader("08. AI Executive Report & Export")
+
+collected_reviews_df = st.session_state[
+    "collected_reviews_df"
+]
+
+if collected_reviews_df is None:
+
+    st.info(
+        "Collect application reviews before generating the report."
+    )
+
+else:
+
+    st.write(
+        "Generate an AI-powered comparison report "
+        "using the collected application reviews."
+    )
+
+    if st.button(
+        "Generate Executive Report",
+        type="primary",
+        width="stretch",
+        key="generate_executive_report",
+    ):
+        # Clear any previously generated report
+        st.session_state["executive_report"] = None
+
+        try:
+
+            # Get Gemini credentials
+            api_key = st.secrets["GEMINI_API_KEY"]
+            model = st.secrets["GEMINI_MODEL"]
+
+            # Create competitor comparison data
+            competitor_summary_df = create_competitor_summary(
+                collected_reviews_df
+            )
+
+            # Get primary application name
+            primary_app_name = st.session_state[
+                "primary_app"
+            ]["title"]
+
+            # Generate the report using Gemini
+            with st.spinner(
+                "Gemini is analyzing application reviews..."
+            ):
+
+                report = generate_executive_report(
+                    api_key=api_key,
+                    model=model,
+                    primary_app_name=primary_app_name,
+                    competitor_summary_df=competitor_summary_df,
+                    reviews_df=collected_reviews_df,
+                )
+
+            # Save the generated report
+            st.session_state["executive_report"] = report
+
+            st.success(
+                "Executive report generated successfully."
+            )
+
+        except KeyError:
+
+            st.error(
+                "Gemini API credentials are missing "
+                "from Streamlit secrets."
+            )
+
+        except Exception as error:
+
+            st.error(
+                "Unable to generate the executive report."
+            )
+
+            with st.expander("Technical details"):
+
+                st.code(
+                    f"{type(error).__name__}: {error}"
+                )
+
+
+    # Display the generated report
+    executive_report = st.session_state[
+        "executive_report"
+    ]
+
+    if executive_report:
+        st.markdown("### Executive Report")
+
+        # Convert Markdown report into HTML
+        markdown_parser = MarkdownIt("commonmark").enable("table")
+
+        report_html = markdown_parser.render(
+            executive_report
+        )
+
+        # Display the report using Arabic RTL direction
+        st.html(
+            f"""
+            <div
+                dir="rtl"
+                style="
+                    direction: rtl;
+                    text-align: right;
+                    line-height: 1.9;
+                    font-family: Tahoma, Arial, sans-serif;
+                    width: 100%;
+                "
+            >
+                {report_html}
+            </div>
+            """
+        )
+
+        # ------------------------------------------
+        # Export TXT Report
+        # ------------------------------------------
+
+        st.download_button(
+            label="Download Executive Report (TXT)",
+            data=executive_report.encode("utf-8"),
+            file_name="apppulse_executive_report.txt",
+            mime="text/plain",
+            width="stretch",
+        )
+
+        # ------------------------------------------
+        # Export Cleaned Reviews CSV
+        # ------------------------------------------
+
+        csv_data = collected_reviews_df.to_csv(
+            index=False
+        ).encode("utf-8-sig")
+
+        st.download_button(
+            label="Download Cleaned Reviews (CSV)",
+            data=csv_data,
+            file_name="apppulse_reviews.csv",
+            mime="text/csv",
+            width="stretch",
+        )
