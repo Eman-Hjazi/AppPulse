@@ -114,36 +114,11 @@ The target variable is defined as:
 
 ## Project Workflow
 
-```text
-Google Play App Search
-        |
-        v
-Primary App & Competitor Selection
-        |
-        v
-Review Collection
-        |
-        v
-Data Cleaning & Feature Engineering
-        |
-        v
-Critical Review Labeling
-        |
-        v
-Machine Learning Benchmarking
-        |
-        v
-Recall-Based Model Selection
-        |
-        v
-Competitor Dashboard & Live Triage
-        |
-        v
-Gemini Executive Report
-        |
-        v
-TXT / CSV Export
-```
+<p align="center">
+  <img src="assets/pipeline.png"
+       alt="AppPulse AI Executive Report"
+       width="100%">
+</p>
 
 ## Project Architecture
 
