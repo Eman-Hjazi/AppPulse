@@ -1,7 +1,7 @@
-streamlit
-pandas
-numpy
-scikit-learn
+streamlit==1.65.0
+pandas==2.3.3
+numpy==2.2.6
+scikit-learn==1.7.2
 google-play-scraper==1.2.7
 google-genai==2.33.0
-markdown-it-py
+markdown-it-py==4.3.0
