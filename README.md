@@ -2,14 +2,18 @@
 ### Mobile App Review Intelligence & Competitor Analysis
 
 <p align="center">
-  <img src="assets/app.jpeg" alt="AppPulse application interface" width="100%">
+  <img src="assets/favicon.png" alt="AppPulse Logo" width="105">
+</p>
+
+<p align="center">
+  An interactive platform for analyzing Google Play reviews, detecting critical complaints, comparing competitors, and generating AI-assisted product insights.
 </p>
 
 <p align="center">
   <a href="https://apppulse-eeappulxnmyqserz3reaqmg.streamlit.app/">
     <strong>🚀 Live Demo</strong>
   </a>
-  |
+  &nbsp; | &nbsp;
   <a href="https://github.com/Eman-Hjazi/AppPulse">
     <strong>💻 GitHub Repository</strong>
   </a>
@@ -17,56 +21,146 @@
 
 ---
 
+## Application Preview
+
+<p align="center">
+  <img src="assets/App.jpeg" alt="AppPulse Application Interface" width="100%">
+</p>
+
+---
+
+## Screenshots
+
+### Model Comparison & Competitor Dashboard
+
+This section will showcase model benchmarking results, performance metrics, and competitor analysis charts.
+
+<p align="center">
+  <img src="assets/model-comparison-dashboard.jpeg"
+       alt="AppPulse Model Comparison and Competitor Dashboard"
+       width="100%">
+</p>
+
+### AI Executive Report
+
+This section will showcase the Arabic AI-generated executive report, including competitor insights and development recommendations.
+
+<p align="center">
+  <img src="assets/gemini-executive-report.jpeg"
+       alt="AppPulse AI Executive Report"
+       width="100%">
+</p>
+
+---
+
 ## Overview
 
-AppPulse is an interactive Streamlit platform designed to analyze Google Play reviews, identify critical user complaints, and compare a primary mobile application with its competitors.
+AppPulse is a Streamlit-based analytical platform developed to help mobile app teams understand user feedback and compare their application's performance with selected competitors.
 
-It combines data collection, feature engineering, machine learning, competitor analytics, and AI-powered reporting to transform user feedback into actionable product insights.
+The platform collects available Google Play reviews, processes review text, extracts numerical features, and applies machine learning models to estimate the likelihood of critical complaints.
+
+It also provides competitor performance dashboards and an AI-assisted executive report to help translate review data into practical development priorities.
+
+AppPulse was developed as a final project for a Data Science and AI Applications training track.
 
 ## Key Features
 
-- **Live App Search:** Search Google Play and select one primary application with 2–4 competitors.
-- **Review Collection:** Collect recent reviews from selected applications and combine them into a unified dataset.
-- **Data Processing:** Clean review text and extract numerical features.
-- **Critical Complaint Detection:** Label reviews with ratings of 2 stars or below as critical.
-- **Model Benchmarking:** Compare Logistic Regression and Random Forest using Accuracy, Precision, Recall, and Confusion Matrix.
-- **Automated Model Selection:** Select the classification model with the highest Recall.
-- **Competitor Dashboard:** Compare average ratings and critical review rates across applications.
-- **Live Triage:** Estimate the critical risk probability of a new review using `predict_proba`.
-- **AI Executive Report:** Use Google Gemini to generate an Arabic comparison report and evidence-based development recommendations.
-- **Data Export:** Download the executive report as TXT and collected reviews as CSV.
+### 1. Live App Search & Competitor Selection
+- Search for mobile applications directly through Google Play.
+- Select one primary application and 2–4 competitors.
+- Specify the number of reviews to collect for each application.
+
+### 2. Review Collection & Data Processing
+- Collect available recent Google Play reviews.
+- Combine reviews from selected applications into one dataset.
+- Clean review text and prepare the data for analysis.
+
+### 3. Feature Engineering
+Extract numerical features from each review:
+- Comment length.
+- Number of exclamation marks.
+- Helpful review votes.
+- Critical keyword count.
+- Review posting hour.
+
+The target variable is defined as:
+- `is_critical = 1` for reviews with a rating of 2 stars or below.
+- `is_critical = 0` for reviews with a rating above 2 stars.
+
+### 4. Machine Learning Benchmarking
+- Train and compare Logistic Regression and Random Forest classifiers.
+- Evaluate models using Accuracy, Precision, Recall, and Confusion Matrix.
+- Automatically select the model with the highest Recall for critical complaint detection.
+
+### 5. Competitor Dashboard
+- Display application performance metrics.
+- Compare average ratings.
+- Compare critical review rates across selected applications.
+
+### 6. Live Triage
+- Submit a new review through an interactive form.
+- Apply the same feature engineering process used during training.
+- Predict the review class and estimate its critical-class probability using `predict_proba`.
+
+### 7. AI Executive Report
+- Use Google Gemini to analyze application comparison data and selected critical review samples.
+- Generate an Arabic executive report.
+- Summarize reported issues and suggest development priorities.
+- Display the report with right-to-left (RTL) formatting.
+
+### 8. Data Export
+- Download the executive report as a TXT file.
+- Download the collected and processed review dataset as a CSV file.
 
 ## Project Workflow
 
-1. Search for a primary application and its competitors.
-2. Collect and clean Google Play reviews.
-3. Extract numerical features and create critical complaint labels.
-4. Train and compare machine learning models.
-5. Analyze competitor performance through dashboards and charts.
-6. Test new reviews using the selected model.
-7. Generate an AI-powered executive report and export the results.
+```text
+Google Play App Search
+        |
+        v
+Primary App & Competitor Selection
+        |
+        v
+Review Collection
+        |
+        v
+Data Cleaning & Feature Engineering
+        |
+        v
+Critical Review Labeling
+        |
+        v
+Machine Learning Benchmarking
+        |
+        v
+Recall-Based Model Selection
+        |
+        v
+Competitor Dashboard & Live Triage
+        |
+        v
+Gemini Executive Report
+        |
+        v
+TXT / CSV Export
+```
 
-## Technology Stack
+## Project Architecture
 
-- Python
-- Streamlit
-- Pandas and NumPy
-- Scikit-learn
-- Google Play Scraper
-- Google GenAI SDK
-- Markdown-it-py
-
-## Project Structure
+The project follows a modular structure, separating the Streamlit interface from data processing, feature engineering, modeling, analytics, and AI reporting.
 
 ```text
 AppPulse/
+│
 ├── app.py
 ├── requirements.txt
 ├── README.md
 ├── .gitignore
-├── assest/
-│   └── App.jpeg
-    └── favicon.png
+│
+├── assets/
+│   ├── App.jpeg
+│   └── favicon.png
+│
 └── apppulse/
     ├── __init__.py
     ├── google_play.py
@@ -76,6 +170,18 @@ AppPulse/
     ├── analytics.py
     └── gemini_report.py
 ```
+
+## Technology Stack
+
+- **Programming Language:** Python
+- **Application Interface:** Streamlit
+- **Data Processing:** Pandas, NumPy
+- **Machine Learning:** Scikit-learn
+- **Data Collection:** Google Play Scraper
+- **AI Reporting:** Google GenAI SDK (Gemini)
+- **Report Formatting:** Markdown-it-py
+- **Version Control:** Git and GitHub
+- **Cloud Deployment:** Streamlit Community Cloud
 
 ## Local Installation
 
@@ -88,14 +194,14 @@ cd AppPulse
 
 ### 2. Create and activate a virtual environment
 
-Windows PowerShell:
+For Windows PowerShell:
 
 ```powershell
 python -m venv venv
 .\venv\Scripts\Activate.ps1
 ```
 
-### 3. Install dependencies
+### 3. Install project dependencies
 
 ```bash
 pip install -r requirements.txt
@@ -103,18 +209,20 @@ pip install -r requirements.txt
 
 ### 4. Configure Gemini API credentials
 
-Create a file at:
+Create a local file:
 
 `.streamlit/secrets.toml`
 
-Add your credentials:
+Add the following configuration:
 
 ```toml
 GEMINI_API_KEY = "YOUR_GEMINI_API_KEY"
 GEMINI_MODEL = "YOUR_GEMINI_MODEL"
 ```
 
-Never commit or share this file.
+Replace the placeholders with your own credentials.
+
+**Security:** Never commit or share your API key. The local Secrets file must remain excluded from Git.
 
 ### 5. Run the application
 
@@ -124,29 +232,56 @@ streamlit run app.py
 
 ## Machine Learning Approach
 
-The target variable is defined as:
+The project frames critical complaint detection as a binary classification problem.
 
-- `is_critical = 1` for reviews with a rating of 2 stars or below.
-- `is_critical = 0` for other reviews.
+The target label is derived from the review rating:
 
-The application compares Logistic Regression and Random Forest and automatically selects the model with the highest Recall for critical complaint detection.
+- Critical: 1 or 2 stars.
+- Non-critical: 3, 4, or 5 stars.
 
-The predicted risk probability is a model estimate based on the collected review data and extracted features. It is not a confirmed technical diagnosis.
+Two classification algorithms are benchmarked:
+
+- Logistic Regression.
+- Random Forest Classifier.
+
+The model with the highest Recall on the evaluation split is selected for Live Triage.
+
+Recall is emphasized because missing a critical complaint can be more costly than incorrectly flagging a non-critical review.
+
+The selection is relative to the evaluated models and collected dataset. A higher Recall does not necessarily mean that the selected model is sufficiently reliable for production use.
+
+## Important Notes & Limitations
+
+AppPulse is an educational analytical prototype. Its results should be interpreted in the context of the collected data and the following limitations:
+
+- **Review Availability:** The analysis depends on the reviews successfully retrieved from Google Play. The number of collected reviews may differ from the requested number.
+- **Data Scope:** The current collection workflow uses the configured Google Play language and country settings. Results do not represent every review or every market.
+- **Critical Labels:** Critical labels are derived from star ratings, not from manually verified technical incident reports.
+- **Keyword Detection:** Critical keyword counting uses a predefined keyword list. Different wording, spelling variations, and languages may not be detected.
+- **Model Performance:** Accuracy, Precision, Recall, and Confusion Matrix depend on the collected sample, class distribution, and evaluation split. Performance may change with new data.
+- **Model Selection:** Selecting the model with the highest Recall is a comparison between the evaluated models; it does not guarantee that all critical complaints will be detected.
+- **Live Triage:** Predicted probabilities are model estimates, not confirmed diagnoses or guaranteed risk scores. A human review is recommended before taking action.
+- **New Review Features:** For a newly submitted review, unavailable information such as helpful votes is represented using an assumed value.
+- **AI Report:** Gemini recommendations are generated from the supplied application summaries and a limited sample of critical reviews. They are suggestions based on user feedback, not confirmation of actual technical faults.
+- **External Services:** Google Play data retrieval and Gemini report generation depend on external service availability and network connectivity.
+
+AppPulse is intended for exploratory analysis, demonstration, and decision support. It should not be the sole basis for critical product or operational decisions without further validation.
 
 ## Security
 
-The Gemini API key is stored using Streamlit Secrets and must never be committed to the GitHub repository.
+- Gemini API credentials are managed through Streamlit Secrets.
+- Secrets files are excluded from Git.
+- API keys must never be hardcoded or committed to the repository.
+- Cloud deployments should configure credentials through the platform's Secrets settings.
 
-For cloud deployment, configure the required credentials in the Streamlit Community Cloud Secrets settings.
+## Project Links
 
-## Limitations
-
-- Analysis depends on the reviews successfully retrieved from Google Play.
-- Critical keyword detection uses a predefined keyword list.
-- Model performance depends on the quality and distribution of collected reviews.
-- A model selected by Recall may still miss critical complaints.
-- Gemini recommendations are based on the supplied data and review samples.
+- **Live Application:** https://apppulse-eeappulxnmyqserz3reaqmg.streamlit.app/
+- **Source Code:** https://github.com/Eman-Hjazi/AppPulse
 
 ## Author
+By: **Eman Hjazi**
 
 Developed as a final project for a Data Science and AI Applications training track.
+
+**AppPulse — Turning user feedback into product insights.**
