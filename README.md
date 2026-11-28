@@ -2,15 +2,11 @@
 ### Mobile App Review Intelligence & Competitor Analysis
 
 <p align="center">
-<<<<<<< HEAD
   <img src="assets/favicon.png" alt="AppPulse Logo" width="105">
 </p>
 
 <p align="center">
   An interactive platform for analyzing Google Play reviews, detecting critical complaints, comparing competitors, and generating AI-assisted product insights.
-=======
-  <img src="assets/App.jpeg" alt="AppPulse application interface" width="100%">
->>>>>>> 9fcbc2ad047012319600cc1afb983d89b684d5c1
 </p>
 
 <p align="center">
@@ -287,8 +283,6 @@ AppPulse is intended for exploratory analysis, demonstration, and decision suppo
 By: **Eman Hjazi**
 
 Developed as a final project for a Data Science and AI Applications training track.
-<<<<<<< HEAD
 
 **AppPulse — Turning user feedback into product insights.**
-=======
->>>>>>> 9fcbc2ad047012319600cc1afb983d89b684d5c1
+
