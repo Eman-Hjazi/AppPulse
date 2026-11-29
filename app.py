@@ -84,6 +84,7 @@ html, body, .stApp, [data-testid="stAppViewContainer"] { background: var(--mint)
 
 header[data-testid="stHeader"] { background: transparent; }
 #MainMenu, footer { visibility: hidden; }
+[data-testid="stAppDeployButton"], .stDeployButton { display: none; }
 .block-container {
   max-width: 1180px; padding-top: 1.8rem; padding-bottom: 4rem;
   position: relative; z-index: 1;
@@ -241,6 +242,21 @@ header[data-testid="stHeader"] { background: transparent; }
 [data-testid="stExpander"] { border-radius: 14px; background: var(--tint); border-color: transparent; }
 [data-testid="stProgress"] > div > div > div > div { background-color: var(--gold); }
 :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+/* Keep widgets light when the visitor's browser is in dark mode and no theme is forced */
+:root, .stApp { color-scheme: light; }
+@media (prefers-color-scheme: dark) {
+  [data-baseweb="input"], [data-baseweb="base-input"], [data-baseweb="textarea"],
+  [data-baseweb="select"] > div { background: #EEF4F2 !important; border-color: transparent !important; }
+  input, textarea { color: #2C4540 !important; -webkit-text-fill-color: #2C4540 !important; }
+  input::placeholder, textarea::placeholder { color: #8DA19D !important; -webkit-text-fill-color: #8DA19D !important; opacity: 1; }
+  [data-baseweb="select"] * { color: #2C4540 !important; }
+  [data-testid="stBaseButton-secondary"], .stDownloadButton button { background: #FFFFFF !important; border-color: #E3ECEA !important; }
+  [data-testid="stAlert"] { background: #EEF4F2 !important; }
+  [data-testid="stAlert"] * { color: #2C4540 !important; }
+  [data-testid="stExpander"], [data-testid="stExpander"] details { background: #F1F6F4 !important; }
+  [data-testid="stExpander"] * { color: #2C4540 !important; }
+}
 
 @media (max-width: 760px) {
   .kpi-row { grid-template-columns: 1fr; }
@@ -421,6 +437,8 @@ def render_kpis():
             pass
 
     primary_name = esc(primary["title"]) if primary else "No app selected"
+    apps_total = len(competitors) + (1 if primary else 0)
+    apps_label = f"{apps_total} app analyzed" if apps_total == 1 else f"{apps_total} apps analyzed"
 
     st.html(
         f"""
@@ -429,7 +447,7 @@ def render_kpis():
             {KPI_CONTOURS}
             <div class="kpi-lab">Reviews collected</div>
             <div class="kpi-val">{review_total:,}</div>
-            <div class="kpi-sub">{len(competitors) + (1 if primary else 0)} apps analyzed</div>
+            <div class="kpi-sub">{apps_label}</div>
           </div>
           <div class="kpi">
             {KPI_ECG}
@@ -672,11 +690,11 @@ def confusion_heatmap(matrix):
     base = alt.Chart(data).encode(
         x=alt.X(
             "Predicted:N", sort=names, title="Predicted",
-            axis=alt.Axis(labelAngle=0, ticks=False, domain=False, labelColor=DEEP),
+            axis=alt.Axis(labelAngle=0, ticks=False, domain=False, labelColor=DEEP, labelPadding=8, titlePadding=10),
         ),
         y=alt.Y(
             "Actual:N", sort=names, title="Actual",
-            axis=alt.Axis(ticks=False, domain=False, labelColor=DEEP),
+            axis=alt.Axis(ticks=False, domain=False, labelColor=DEEP, labelPadding=12, titlePadding=10),
         ),
     )
 
@@ -1709,13 +1727,18 @@ with st.container(key="panel_models"):
 
             comparison_df = pd.DataFrame(comparison_rows)
 
+            def progress_column(column):
+                options = dict(min_value=0, max_value=100, format="%.1f%%")
+                try:
+                    return st.column_config.ProgressColumn(
+                        column, color=FOREST, **options
+                    )
+                except TypeError:
+                    # Older Streamlit versions have no color option
+                    return st.column_config.ProgressColumn(column, **options)
+
             metric_config = {
-                column: st.column_config.ProgressColumn(
-                    column,
-                    min_value=0,
-                    max_value=100,
-                    format="%.1f%%",
-                )
+                column: progress_column(column)
                 for column in ["Accuracy", "Precision", "Recall"]
             }
 
